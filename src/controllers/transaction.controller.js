@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Transaction = require("../models/Transaction");
 const { assessTransaction } = require("../services/riskScoring.service");
 
@@ -55,4 +56,90 @@ async function createTransaction(req, res) {
   }
 }
 
-module.exports = { createTransaction };
+async function getTransactions(req, res) {
+  try {
+    const page = Number.parseInt(req.query.page || "1", 10);
+    const limit = Number.parseInt(req.query.limit || "10", 10);
+
+    if (
+      !Number.isInteger(page) ||
+      !Number.isInteger(limit) ||
+      page < 1 ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "page must be positive and limit must be between 1 and 100"
+      });
+    }
+
+    const skip = (page - 1) * limit;
+
+    const [transactions, total] = await Promise.all([
+      Transaction.find()
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      Transaction.countDocuments()
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: transactions,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      }
+    });
+  } catch (error) {
+    console.error("Failed to list transactions:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve transactions"
+    });
+  }
+}
+
+async function getTransactionById(req, res) {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid transaction ID"
+      });
+    }
+
+    const transaction = await Transaction.findById(id);
+
+    if (!transaction) {
+      return res.status(404).json({
+        success: false,
+        message: "Transaction not found"
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: transaction
+    });
+  } catch (error) {
+    console.error("Failed to retrieve transaction:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve transaction"
+    });
+  }
+}
+
+module.exports = {
+  createTransaction,
+  getTransactions,
+  getTransactionById
+};
