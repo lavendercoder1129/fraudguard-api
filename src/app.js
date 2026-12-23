@@ -1,4 +1,5 @@
 const express = require("express");
+const transactionRoutes = require("./routes/transaction.routes");
 
 const app = express();
 
@@ -11,5 +12,7 @@ app.get("/health", (req, res) => {
     timestamp: new Date().toISOString()
   });
 });
+
+app.use("/api/transactions", transactionRoutes);
 
 module.exports = app;
