@@ -138,8 +138,41 @@ async function getTransactionById(req, res) {
   }
 }
 
+const deleteTransaction = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid transaction ID",
+      });
+    }
+
+    const transaction = await Transaction.findByIdAndDelete(id);
+
+    if (!transaction) {
+      return res.status(404).json({
+        success: false,
+        message: "Transaction not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Transaction deleted successfully",
+      data: { id: transaction._id },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+
 module.exports = {
   createTransaction,
   getTransactions,
-  getTransactionById
+  getTransactionById,
+  deleteTransaction
 };
