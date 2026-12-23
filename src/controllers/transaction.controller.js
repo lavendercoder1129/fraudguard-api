@@ -12,7 +12,7 @@ const riskInputFields = [
   "transactionTime"
 ];
 
-async function createTransaction(req, res) {
+async function createTransaction(req, res, next) {
   try {
     const transactionInput = {};
 
@@ -30,23 +30,11 @@ async function createTransaction(req, res) {
 
     return res.status(201).json({ success: true, data: transaction });
   } catch (error) {
-    if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid transaction data",
-        details: error.message
-      });
-    }
-
-    console.error("Failed to create transaction:", error.message);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to create transaction"
-    });
+      next(error);
   }
 }
 
-async function getTransactions(req, res) {
+async function getTransactions(req, res, next) {
   try {
     const page = Number.parseInt(req.query.page || "1", 10);
     const limit = Number.parseInt(req.query.limit || "10", 10);
@@ -186,15 +174,11 @@ async function getTransactions(req, res) {
       },
     });
   } catch (error) {
-    console.error("Failed to list transactions:", error.message);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to retrieve transactions",
-    });
+    next(error);
   }
 }
 
-async function getTransactionById(req, res) {
+async function getTransactionById(req, res, next) {
   try {
     const { id } = req.params;
 
@@ -216,13 +200,10 @@ async function getTransactionById(req, res) {
 
     return res.status(200).json({ success: true, data: transaction });
   } catch (error) {
-    console.error("Failed to retrieve transaction:", error.message);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to retrieve transaction"
-    });
+    next(error);
   }
 }
+
 const deleteTransaction = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -253,7 +234,7 @@ const deleteTransaction = async (req, res, next) => {
   }
 };
 
-async function replaceTransaction(req, res) {
+async function replaceTransaction(req, res, next) {
   try {
     const { id } = req.params;
 
@@ -291,23 +272,11 @@ async function replaceTransaction(req, res) {
 
     return res.status(200).json({ success: true, data: transaction });
   } catch (error) {
-    if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid transaction data",
-        details: error.message,
-      });
-    }
-
-    console.error("Failed to replace transaction:", error.message);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to replace transaction",
-    });
+    next(error);
   }
 }
 
-async function updateTransaction(req, res) {
+async function updateTransaction(req, res, next) {
   try {
     const { id } = req.params;
 
@@ -376,19 +345,7 @@ async function updateTransaction(req, res) {
 
     return res.status(200).json({ success: true, data: transaction });
   } catch (error) {
-    if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid transaction data",
-        details: error.message,
-      });
-    }
-
-    console.error("Failed to update transaction:", error.message);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to update transaction",
-    });
+    next(error);
   }
 }
 
