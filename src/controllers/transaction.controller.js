@@ -86,6 +86,56 @@ async function getTransactions(req, res) {
       }
     }
 
+  const from = req.query.from;
+  const to = req.query.to;
+
+  if (from !== undefined && typeof from !== "string") {
+    return res.status(400).json({
+      success: false,
+      message: "from must be a valid date",
+    });
+  }
+
+  if (to !== undefined && typeof to !== "string") {
+    return res.status(400).json({
+      success: false,
+      message: "to must be a valid date",
+    }); 
+  }
+
+  const fromDate = from === undefined ? undefined : new Date(from);
+  const toDate = to === undefined ? undefined : new Date(to);
+
+  if (fromDate && Number.isNaN(fromDate.getTime())) {
+    return res.status(400).json({
+      success: false,
+      message: "from must be a valid date",
+    });
+  }
+
+  if (toDate && Number.isNaN(toDate.getTime())) {
+    return res.status(400).json({
+      success: false,
+      message: "to must be a valid date",
+    });
+  }
+
+  if (fromDate && toDate && fromDate > toDate) {
+    return res.status(400).json({
+      success: false,
+      message: "from must be earlier than or equal to to",
+    });
+  }
+
+  if (fromDate || toDate) {
+    filter.transactionTime = {};
+    if (fromDate) {
+      filter.transactionTime.$gte = fromDate;
+    }
+    if (toDate) {
+      filter.transactionTime.$lte = toDate;
+    }
+  }
     const sortFields = {
       createdAt: "createdAt",
       updatedAt: "updatedAt",
