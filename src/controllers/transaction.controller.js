@@ -60,14 +60,69 @@ async function getTransactions(req, res) {
     ) {
       return res.status(400).json({
         success: false,
-        message: "page must be positive and limit must be between 1 and 100"
+        message: "page must be positive and limit must be between 1 and 100",
+      });
+    }
+
+    const filter = {};
+    const filterParams = {
+      reviewStatus: "reviewStatus",
+      riskLevel: "riskAssessment.level",
+      country: "country",
+    };
+
+    for (const [queryParam, field] of Object.entries(filterParams)) {
+      const value = req.query[queryParam];
+
+      if (value !== undefined) {
+        if (typeof value !== "string" || value.trim() === "") {
+          return res.status(400).json({
+            success: false,
+            message: `${queryParam} must be a non-empty string`,
+          });
+        }
+
+        filter[field] = value.trim();
+      }
+    }
+
+    const sortFields = {
+      createdAt: "createdAt",
+      updatedAt: "updatedAt",
+      transactionTime: "transactionTime",
+      amount: "amount",
+      riskScore: "riskAssessment.score",
+    };
+
+    const sortBy = req.query.sortBy || "createdAt";
+    const sortOrder = req.query.sortOrder || "desc";
+
+    if (
+      typeof sortBy !== "string" ||
+      !Object.hasOwn(sortFields, sortBy)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `sortBy must be one of: ${Object.keys(sortFields).join(", ")}`,
+      });
+    }
+
+    if (!["asc", "desc"].includes(sortOrder)) {
+      return res.status(400).json({
+        success: false,
+        message: "sortOrder must be asc or desc",
       });
     }
 
     const skip = (page - 1) * limit;
+    const sortDirection = sortOrder === "asc" ? 1 : -1;
+
     const [transactions, total] = await Promise.all([
-      Transaction.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
-      Transaction.countDocuments()
+      Transaction.find(filter)
+        .sort({ [sortFields[sortBy]]: sortDirection })
+        .skip(skip)
+        .limit(limit),
+      Transaction.countDocuments(filter),
     ]);
 
     return res.status(200).json({
@@ -77,14 +132,14 @@ async function getTransactions(req, res) {
         page,
         limit,
         total,
-        totalPages: Math.ceil(total / limit)
-      }
+        totalPages: Math.ceil(total / limit),
+      },
     });
   } catch (error) {
     console.error("Failed to list transactions:", error.message);
     return res.status(500).json({
       success: false,
-      message: "Failed to retrieve transactions"
+      message: "Failed to retrieve transactions",
     });
   }
 }
