@@ -2,44 +2,35 @@ const mongoose = require("mongoose");
 const Transaction = require("../models/Transaction");
 const { assessTransaction } = require("../services/riskScoring.service");
 
+const riskInputFields = [
+  "customerRef",
+  "amount",
+  "currency",
+  "merchantCategory",
+  "country",
+  "channel",
+  "transactionTime"
+];
+
 async function createTransaction(req, res) {
   try {
-    const {
-      customerRef,
-      amount,
-      currency,
-      merchantCategory,
-      country,
-      channel,
-      transactionTime
-    } = req.body;
+    const transactionInput = {};
 
-    const transactionInput = {
-      customerRef,
-      amount,
-      currency,
-      merchantCategory,
-      country,
-      channel,
-      transactionTime
-    };
+    for (const field of riskInputFields) {
+      if (req.body[field] !== undefined) {
+        transactionInput[field] = req.body[field];
+      }
+    }
 
     const riskAssessment = assessTransaction(transactionInput);
-
     const transaction = await Transaction.create({
       ...transactionInput,
       riskAssessment
     });
 
-    return res.status(201).json({
-      success: true,
-      data: transaction
-    });
+    return res.status(201).json({ success: true, data: transaction });
   } catch (error) {
-    if (
-      error.name === "ValidationError" ||
-      error.name === "CastError"
-    ) {
+    if (error.name === "ValidationError" || error.name === "CastError") {
       return res.status(400).json({
         success: false,
         message: "Invalid transaction data",
@@ -48,7 +39,6 @@ async function createTransaction(req, res) {
     }
 
     console.error("Failed to create transaction:", error.message);
-
     return res.status(500).json({
       success: false,
       message: "Failed to create transaction"
@@ -75,12 +65,8 @@ async function getTransactions(req, res) {
     }
 
     const skip = (page - 1) * limit;
-
     const [transactions, total] = await Promise.all([
-      Transaction.find()
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit),
+      Transaction.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
       Transaction.countDocuments()
     ]);
 
@@ -96,7 +82,6 @@ async function getTransactions(req, res) {
     });
   } catch (error) {
     console.error("Failed to list transactions:", error.message);
-
     return res.status(500).json({
       success: false,
       message: "Failed to retrieve transactions"
@@ -124,13 +109,9 @@ async function getTransactionById(req, res) {
       });
     }
 
-    return res.status(200).json({
-      success: true,
-      data: transaction
-    });
+    return res.status(200).json({ success: true, data: transaction });
   } catch (error) {
     console.error("Failed to retrieve transaction:", error.message);
-
     return res.status(500).json({
       success: false,
       message: "Failed to retrieve transaction"
@@ -138,8 +119,149 @@ async function getTransactionById(req, res) {
   }
 }
 
+async function replaceTransaction(req, res) {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid transaction ID"
+      });
+    }
+
+    const transactionInput = {};
+    for (const field of riskInputFields) {
+      if (req.body[field] !== undefined) {
+        transactionInput[field] = req.body[field];
+      }
+    }
+
+    const riskAssessment = assessTransaction(transactionInput);
+    const transaction = await Transaction.findByIdAndUpdate(
+      id,
+      {
+        ...transactionInput,
+        riskAssessment,
+        reviewStatus: "pending"
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!transaction) {
+      return res.status(404).json({
+        success: false,
+        message: "Transaction not found"
+      });
+    }
+
+    return res.status(200).json({ success: true, data: transaction });
+  } catch (error) {
+    if (error.name === "ValidationError" || error.name === "CastError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid transaction data",
+        details: error.message
+      });
+    }
+
+    console.error("Failed to replace transaction:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to replace transaction"
+    });
+  }
+}
+
+async function updateTransaction(req, res) {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid transaction ID"
+      });
+    }
+
+    const allowedFields = [...riskInputFields, "reviewStatus"];
+    const unknownFields = Object.keys(req.body).filter(
+      (field) => !allowedFields.includes(field)
+    );
+
+    if (unknownFields.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Unsupported fields",
+        fields: unknownFields
+      });
+    }
+
+    if (Object.keys(req.body).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide at least one field to update"
+      });
+    }
+
+    const existing = await Transaction.findById(id);
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Transaction not found"
+      });
+    }
+
+    const updates = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    const riskInputsChanged = riskInputFields.some(
+      (field) => updates[field] !== undefined
+    );
+
+    if (riskInputsChanged) {
+      const mergedRiskInputs = {};
+
+      for (const field of riskInputFields) {
+        mergedRiskInputs[field] =
+          updates[field] !== undefined ? updates[field] : existing[field];
+      }
+
+      updates.riskAssessment = assessTransaction(mergedRiskInputs);
+    }
+
+    const transaction = await Transaction.findByIdAndUpdate(id, updates, {
+      new: true,
+      runValidators: true
+    });
+
+    return res.status(200).json({ success: true, data: transaction });
+  } catch (error) {
+    if (error.name === "ValidationError" || error.name === "CastError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid transaction data",
+        details: error.message
+      });
+    }
+
+    console.error("Failed to update transaction:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update transaction"
+    });
+  }
+}
+
 module.exports = {
   createTransaction,
   getTransactions,
-  getTransactionById
+  getTransactionById,
+  replaceTransaction,
+  updateTransaction
 };
