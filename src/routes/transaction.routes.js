@@ -8,6 +8,8 @@ const {
   updateTransaction,
 } = require("../controllers/transaction.controller");
 
+const { authorize } = require("../middleware/auth.middleware");
+
 const router = express.Router();
 
 router.post("/", createTransaction);
@@ -15,6 +17,6 @@ router.get("/", getTransactions);
 router.get("/:id", getTransactionById);
 router.put("/:id", replaceTransaction);
 router.patch("/:id", updateTransaction);
-router.delete("/:id", deleteTransaction);
+router.delete("/:id", authorize("admin"), deleteTransaction);
 
 module.exports = router;
