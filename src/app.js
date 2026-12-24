@@ -1,4 +1,6 @@
 const express = require("express");
+const swaggerUi = require("swagger-ui-express");
+const openapi = require("../docs/openapi.json");
 const transactionRoutes = require("./routes/transaction.routes");
 const authRoutes = require("./routes/auth.routes");
 const { authenticate } = require("./middleware/auth.middleware");
@@ -22,6 +24,17 @@ app.get("/health", (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Public documentation; protected operations still require a valid bearer token.
+app.get("/openapi.json", (req, res) => res.json(openapi));
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(null, {
+  customSiteTitle: "FraudGuard API Documentation",
+  swaggerOptions: {
+    url: "/openapi.json",
+    persistAuthorization: false,
+    validatorUrl: null
+  }
+}));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/transactions", authenticate, transactionRoutes);
