@@ -1,10 +1,22 @@
-const { test, before, after } = require("node:test");
+const { test, before, after, beforeEach, afterEach, mock } = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
 const { once } = require("node:events");
 const app = require("../src/app");
 const Transaction = require("../src/models/Transaction");
 const mongoose = require("mongoose");
+const User = require("../src/models/User");
+const Session = require("../src/models/Session");
+const token = "a".repeat(64);
+
+beforeEach(() => {
+  mock.method(Session, "findOne", async () => ({ _id: "session", userId: "user" }));
+  mock.method(User, "findById", async () => ({
+    _id: "user", email: "admin@example.test", role: "admin", active: true
+  }));
+});
+
+afterEach(() => mock.restoreAll());
 
 const id = "6b2bf294fc69727f57bd5a1f";
 const path = "/api/transactions";
@@ -47,9 +59,12 @@ function request(method, url, body) {
       port: server.address().port,
       method,
       path: url,
-      headers: payload === undefined ? {} : {
-        "Content-Type": "application/json",
-        "Content-Length": Buffer.byteLength(payload)
+      headers: {
+        Authorization: "Bearer " + token,
+        ...(payload === undefined ? {} : {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(payload)
+        })
       }
     }, (res) => {
       let data = "";

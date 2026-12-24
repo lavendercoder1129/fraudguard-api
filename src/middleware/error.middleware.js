@@ -28,6 +28,10 @@ function errorHandler(error, req, res, next) {
     statusCode = 400;
     message = "Malformed JSON request body";
     details = undefined;
+  } else if (error.type === "entity.too.large") {
+    statusCode = 413;
+    message = "Request body is too large";
+    details = undefined;
   } else if (
     error.name === "ValidationError" ||
     error.name === "CastError"

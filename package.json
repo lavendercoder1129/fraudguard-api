@@ -7,8 +7,9 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "node --test",
-    "test:unit": "node --test test/riskScoring.test.js",
-    "test:api": "node --test test/transactions.test.js"
+    "test:unit": "node --test test/riskScoring.test.js test/auth.service.test.js",
+    "test:api": "node --test test/transactions.test.js test/auth.test.js",
+    "create-admin": "node src/scripts/createAdmin.js"
   },
   "keywords": [],
   "author": "",

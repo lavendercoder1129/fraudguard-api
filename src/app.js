@@ -1,5 +1,8 @@
 const express = require("express");
 const transactionRoutes = require("./routes/transaction.routes");
+const authRoutes = require("./routes/auth.routes");
+const { authenticate } = require("./middleware/auth.middleware");
+const { securityHeaders, createRateLimiter } = require("./middleware/security.middleware");
 const {
   notFoundHandler,
   errorHandler,
@@ -7,7 +10,10 @@ const {
 
 const app = express();
 
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(securityHeaders);
+app.use("/api", createRateLimiter({ limit: 120, windowMs: 60_000 }));
+app.use(express.json({ limit: "100kb" }));
 
 app.get("/health", (req, res) => {
   res.status(200).json({
@@ -17,7 +23,8 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.use("/api/transactions", transactionRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/transactions", authenticate, transactionRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
