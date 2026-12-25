@@ -24,6 +24,7 @@ detection or financial decisions.
 - Swagger UI and OpenAPI 3.0.3
 - Node.js test runner and native HTTP client
 - Git with feature branches
+- Docker, Docker Compose, GitHub Actions and GitHub Container Registry
 
 ## Run locally
 
@@ -57,6 +58,8 @@ npm run dev
 
 Use `npm start` to run without the development file watcher.
 The health endpoint is available at <http://localhost:3000/health>.
+The readiness endpoint at <http://localhost:3000/ready> reports whether
+Mongoose has an active database connection.
 
 ## Interactive API documentation
 
@@ -85,6 +88,7 @@ The raw specification is at <http://localhost:3000/openapi.json> and
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
 | GET | /health | Public | Check service status |
+| GET | /ready | Public | Check database readiness |
 | POST | /api/auth/login | Public | Obtain a bearer token |
 | GET | /api/auth/me | Authenticated | View current account |
 | POST | /api/auth/logout | Authenticated | Revoke the current token |
@@ -150,6 +154,10 @@ Controllers --> Risk scoring / Auth services
 ```text
 fraudguard-api/
   docs/openapi.json
+  docs/deployment.md
+  .github/workflows/ci-cd.yml
+  Dockerfile
+  compose.yaml
   src/
     app.js
     server.js
@@ -187,6 +195,22 @@ deployment, configure HTTPS and the trusted proxy for your environment,
 use a shared rate-limit store for multiple instances, and review account
 recovery and audit logging requirements.
 
-## Planned
+## Docker and CI/CD
 
-- Docker packaging, GitHub Actions CI and deployment.
+With Docker Engine running and a configured local `.env`, launch the API:
+
+```bash
+docker compose up --build -d --wait --wait-timeout 180
+docker compose ps
+curl http://localhost:3000/ready
+```
+
+The container connects to your existing MongoDB Atlas instance. No database
+credentials are included in the image. Stop it with `docker compose down`.
+
+GitHub Actions runs the automated tests and production dependency audit,
+builds and checks the Docker image, and publishes the checked release image
+to GitHub Container Registry after successful pushes to `main`.
+
+Read [the deployment guide](docs/deployment.md) for the full local, GitHub,
+and Docker host deployment steps.

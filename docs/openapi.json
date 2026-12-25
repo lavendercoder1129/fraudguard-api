@@ -54,6 +54,49 @@
         "security": []
       }
     },
+    "/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "getReadiness",
+        "summary": "Check database readiness",
+        "description": "Public endpoint used by container health checks. Returns 503 while the Mongoose connection is unavailable.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Database connection is ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                },
+                "example": {
+                  "status": "ready",
+                  "service": "fraudguard-api",
+                  "database": "connected"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database connection is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                },
+                "example": {
+                  "status": "not_ready",
+                  "service": "fraudguard-api",
+                  "database": "unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -1159,6 +1202,34 @@
           "success",
           "message"
         ]
+      },
+      "Readiness": {
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "database"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "not_ready"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "example": "fraudguard-api"
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "unavailable"
+            ]
+          }
+        }
       }
     },
     "responses": {
