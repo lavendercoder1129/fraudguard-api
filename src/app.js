@@ -1,4 +1,5 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const swaggerUi = require("swagger-ui-express");
 const openapi = require("../docs/openapi.json");
 const transactionRoutes = require("./routes/transaction.routes");
@@ -22,6 +23,16 @@ app.get("/health", (req, res) => {
     status: "ok",
     service: "fraudguard-api",
     timestamp: new Date().toISOString(),
+  });
+});
+
+// Readiness reflects the connection used by protected database operations.
+app.get("/ready", (req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  return res.status(ready ? 200 : 503).json({
+    status: ready ? "ready" : "not_ready",
+    service: "fraudguard-api",
+    database: ready ? "connected" : "unavailable"
   });
 });
 

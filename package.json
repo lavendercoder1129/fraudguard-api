@@ -2,10 +2,10 @@
   "name": "fraudguard-api",
   "version": "1.0.0",
   "description": "A learning project that assesses submitted transactions with explainable, rule-based risk checks and stores the results in MongoDB.",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js",
+    "dev": "node --watch src/server.js",
     "test": "node --test",
     "test:unit": "node --test test/riskScoring.test.js test/auth.service.test.js",
     "test:api": "node --test test/transactions.test.js test/auth.test.js",
@@ -14,15 +14,12 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "private": "true",
+  "private": true,
   "type": "commonjs",
   "dependencies": {
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "mongoose": "^9.13.6",
     "swagger-ui-express": "5.0.1"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.14"
   }
 }
